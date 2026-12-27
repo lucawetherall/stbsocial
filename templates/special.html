@@ -25,14 +25,19 @@ html, body { width: 1080px; height: 1350px; }
   font-feature-settings: "liga", "kern";
 }
 .band { flex: none; padding: 40px 64px; position: relative; z-index: 1; }
-/* Epiphany star (optional, src/star.js): at the opposite margin to the logo. Give it size + fall = 112
-   (the logo's height) so the two share top and bottom lines. */
-.star { position: absolute; top: 40px; right: 64px; }
+/* Epiphany star (optional, src/star.js): at the opposite margin to the logo, its centre always on the
+   logo's midline (y = 96px), so it can be any size and still line up. */
+.star { position: absolute; top: {{STAR_TOP}}px; right: 64px; }
 .lockup { display: block; height: 112px; width: auto; }
-.art, .tone, .veil { position: absolute; inset: 0; z-index: -1; }
+.art, .light, .tone, .veil { position: absolute; inset: 0; z-index: -1; }
 .art {
   background-image: {{IMAGE_CSS}}; background-size: {{ART_SIZE}};
   background-position: {{FOCAL}}; background-repeat: no-repeat;
+}
+/* Light (optional, `focus` in the spec): the same tone laid over everything but an ellipse, so the eye goes to the subject. */
+.light {
+  background: var(--tone); mix-blend-mode: multiply;
+  -webkit-mask-image: {{FOCUS_MASK}};
 }
 /* Tone (multiply): clear over the subject, 200–530px; eased in above for the logo, below for the text. */
 .tone {
@@ -55,7 +60,7 @@ html, body { width: 1080px; height: 1350px; }
 }
 .standfirst {
   font-family: 'Cormorant Garamond', serif; font-weight: 500; font-style: italic;
-  font-size: 40px; line-height: 1; margin-top: 46px; white-space: nowrap;
+  font-size: 40px; line-height: 1; margin-top: 46px; white-space: nowrap; color: {{STANDFIRST_COLOUR}};
 }
 .cols { display: grid; grid-template-columns: 280px 1fr; column-gap: 24px; margin-top: 46px; }
 /* Left column runs the full height so the address shares baselines with the last two pieces. */
@@ -79,7 +84,7 @@ html, body { width: 1080px; height: 1350px; }
 </head>
 <body>
 <div class="canvas">
-  <div class="art"></div><div class="tone"></div><div class="veil"></div>
+  <div class="art"></div>{{LIGHT_HTML}}<div class="tone"></div><div class="veil"></div>
   <div class="band">{{LOGO_HTML}}{{STAR_HTML}}</div>
   <div class="text" id="text">
     <div class="occasion"><span id="occasion">{{OCCASION}}</span></div>

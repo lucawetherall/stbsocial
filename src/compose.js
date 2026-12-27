@@ -168,9 +168,16 @@ function compose(target) {
       HEADING: escapeHtml(target.services[0].music[0].label || ""),
       PIECES_HTML: piecesHtml(target.services),
       STAR_HTML: target.star ? starSvg(target.star) : "",
+      STAR_TOP: 96 - ((target.star && target.star.size) || 70), // logo midline less the upper ray
       FIELD: target.field || "#24150F", // flat veil behind the small type
       TONE: target.tone || "#5F463A",   // multiply tone: the lightest anything behind text can be
       QUIET: target.quiet || "#EBD9C6",
+      STANDFIRST_COLOUR: target.standfirstColour || "#FFFFFF",
+      // focus {x, y, rx, ry, strength}: ellipse (px) left in full light while the rest is toned down.
+      LIGHT_HTML: target.focus ? '<div class="light"></div>' : "",
+      FOCUS_MASK: target.focus
+        ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${target.focus.x}px ${target.focus.y}px, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`
+        : "none",
       // [px from top, opacity] stops for the veil; a spec can override them to hide local detail.
       VEIL_STOPS: (target.veil || [[540, 0], [690, 0.34], [860, 0.52], [960, 0.9]])
         .map(([y, a]) => `rgba(0,0,0,${a}) ${y}px`).join(", "),

@@ -62,8 +62,8 @@
     "6.00pm"
   ],
   "star": {
-    "size": 48,
-    "fall": 64
+    "size": 74,
+    "fall": 92
   },
   "artSize": "2352px 2573px",
   "veil": [
@@ -92,5 +92,14 @@
       0.86
     ]
   ],
-  "tone": "#7A5E4E"
+  "tone": "#7A5E4E",
+  "quiet": "#E9CA86",
+  "focus": {
+    "x": 530,
+    "y": 450,
+    "rx": 720,
+    "ry": 450,
+    "strength": 0.5
+  },
+  "standfirstColour": "#E9CA86"
 }
