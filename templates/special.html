@@ -29,11 +29,13 @@ html, body { width: 1080px; height: 1350px; }
    logo's midline (y = 96px), so it can be any size and still line up. */
 .star { position: absolute; top: {{STAR_TOP}}px; right: 64px; }
 .lockup { display: block; height: 112px; width: auto; }
-.art, .light, .tone, .veil { position: absolute; inset: 0; z-index: -1; }
-.art {
+.art, .lift, .light, .tone, .veil { position: absolute; inset: 0; z-index: -1; }
+.art, .lift {
   background-image: {{IMAGE_CSS}}; background-size: {{ART_SIZE}};
   background-position: {{FOCAL}}; background-repeat: no-repeat;
 }
+/* Lift (optional, `lift` in the spec): the same art, brightened, showing only through a feathered ellipse. */
+.lift { filter: brightness({{LIFT_AMOUNT}}); -webkit-mask-image: {{LIFT_MASK}}; }
 /* Light (optional, `focus` in the spec): the same tone laid over everything but an ellipse, so the eye goes to the subject. */
 .light {
   background: var(--tone); mix-blend-mode: multiply;
@@ -84,7 +86,7 @@ html, body { width: 1080px; height: 1350px; }
 </head>
 <body>
 <div class="canvas">
-  <div class="art"></div>{{LIGHT_HTML}}<div class="tone"></div><div class="veil"></div>
+  <div class="art"></div>{{LIFT_HTML}}{{LIGHT_HTML}}<div class="tone"></div><div class="veil"></div>
   <div class="band">{{LOGO_HTML}}{{STAR_HTML}}</div>
   <div class="text" id="text">
     <div class="occasion"><span id="occasion">{{OCCASION}}</span></div>

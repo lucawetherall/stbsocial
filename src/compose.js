@@ -174,6 +174,12 @@ function compose(target) {
       QUIET: target.quiet || "#EBD9C6",
       STANDFIRST_COLOUR: target.standfirstColour || "#FFFFFF",
       // focus {x, y, rx, ry, strength}: ellipse (px) left in full light while the rest is toned down.
+      // lift {x, y, rx, ry, amount}: ellipse (px) brightened by `amount` (1 = unchanged), fading to nothing at its edge.
+      LIFT_HTML: target.lift ? '<div class="lift"></div>' : "",
+      LIFT_AMOUNT: target.lift ? target.lift.amount : 1,
+      LIFT_MASK: target.lift
+        ? `radial-gradient(${target.lift.rx}px ${target.lift.ry}px at ${target.lift.x}px ${target.lift.y}px, #000 45%, rgba(0,0,0,0.5) 72%, transparent 100%)`
+        : "none",
       LIGHT_HTML: target.focus ? '<div class="light"></div>' : "",
       FOCUS_MASK: target.focus
         ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${target.focus.x}px ${target.focus.y}px, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`

@@ -41,7 +41,7 @@ public domain / CC0 yourself: this command does not run the sourcing filter.
 It uses `templates/special.html` (full-bleed art under an umber tone). `artSize` and `focal` set the
 crop, `star` adds the Epiphany star, `field` / `tone` set the colour behind the text, and `veil` is a list
 of `[px from top, opacity]` stops for how strongly it covers the art. `focus` leaves an ellipse of the
-painting in full light and tones down the rest; `quiet` and `standfirstColour` set the accent colour.
+painting in full light and tones down the rest; `lift` softly brightens one figure; `quiet` and `standfirstColour` set the accent colour.
 
 ## Setup
 

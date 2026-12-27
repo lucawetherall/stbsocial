@@ -101,5 +101,12 @@
     "ry": 450,
     "strength": 0.5
   },
-  "standfirstColour": "#E9CA86"
+  "standfirstColour": "#E9CA86",
+  "lift": {
+    "x": 396,
+    "y": 596,
+    "rx": 128,
+    "ry": 150,
+    "amount": 1.28
+  }
 }
