@@ -227,6 +227,27 @@ async function cmdBuild(servicesFile) {
   fs.writeFileSync(path.join(OUT, "build-report.json"), JSON.stringify({ posters: report, skipped, failed, noAlt }, null, 2));
 }
 
+/** A3 print PDFs of a special: exact A3, and A3 with 3mm bleed for a print shop. `spec.a3` overrides the crop. */
+async function buildA3(spec) {
+  const { compose } = require("./src/compose.js");
+  const { renderHtmlToPdf, a3Page } = require("./src/print.js");
+  const image = { ...spec.image, ...spec.a3.image };
+  const imagePath = await ensureLocalImage(
+    { imageFile: image.file, fullUrl: image.fullUrl, mime: image.mime }, `${spec.key}-print`,
+  );
+  for (const [suffix, bleedMm] of [["a3", 0], ["a3-bleed", 3]]) {
+    const page = { ...a3Page(bleedMm), shift: spec.a3.shift || 0 };
+    const html = compose({ ...spec, ...spec.a3, template: "special", page, imagePath, imageMime: image.mime });
+    const fit = await renderHtmlToPdf(html, path.join(OUT, `${spec.key}-${suffix}.pdf`), {
+      bleedMm, title: `${spec.occasion}, ${spec.dateDisplay}`,
+    });
+    if (fit.textBottom > Math.ceil(page.height + page.bleed) || fit.widestRight > 1016 + page.bleed) {
+      throw new Error(`Text overflows the A3 margins: ${JSON.stringify(fit)}. Shorten the spec's text.`);
+    }
+    console.log(`  ✓ ${spec.key}-${suffix}.pdf  ${297 + 2 * bleedMm}×${420 + 2 * bleedMm}mm  fit=${JSON.stringify(fit)}`);
+  }
+}
+
 // ── special (one-off poster from a hand-written spec, e.g. a carol service) ──
 // Uses templates/special.html. The spec supplies what the music list and calendar normally would: occasion, dateDisplay,
 // services[] (pieces as { composer, title }), an optional note, and one approved image
@@ -263,6 +284,7 @@ async function cmdSpecial(specFile) {
     }
     fs.writeFileSync(path.join(OUT, `${spec.key}.caption.txt`), caption);
     console.log(`  ✓ ${spec.key}.png  ${r.width}×${r.height}  fit=${JSON.stringify(r.fit)}`);
+    if (spec.a3) await buildA3(spec);
   } finally {
     await closeBrowser();
   }

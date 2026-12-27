@@ -159,7 +159,19 @@ function compose(target) {
   if (special) {
     const lines = (a) => a.filter(Boolean).map((l) => `<span>${escapeHtml(l)}</span>`).join("");
     const lockup = dataUri(path.join(ROOT, "assets", "logo-lockup-white.png"), "image/png");
+    // Page geometry: the social post by default; the A3 print poster overrides it.
+    const page = { height: 1350, edge: 40, shift: 0, bleed: 0, className: "", ...target.page };
+    // Distances measured from the top of the trimmed page; the art layers start `bleed` px above it.
+    const at = (px) => `calc(${px}px + var(--b))`;
+    const stops = (list, y) => list.map(([px, a]) => `rgba(0,0,0,${a}) ${y(px)}`).join(", ");
     Object.assign(repl, {
+      PAGE_H: page.height, BLEED: page.bleed, EDGE: page.edge, SHIFT: page.shift, PAGE_CLASS: page.className,
+      FOCAL: (target.focal || "center").replace(/-?[\d.]+(?=px)/g, "calc($&").replace(/px/g, "px + var(--b))"),
+      TONE_STOPS: [
+        stops([[0, 0.92]], () => "0"),
+        stops([[110, 0.86], [180, 0.48], [235, 0.14], [290, 0]], (px) => `calc(${px}px + var(--top))`),
+        stops([[490, 0], [540, 0.10], [605, 0.42], [670, 0.84], [725, 1]], (px) => `calc(${px}px + var(--b) + var(--shift))`),
+      ].join(", "),
       LOGO_HTML: `<img class="lockup" src="${lockup}" alt="${escapeHtml(cfg.church)}">`,
       // The lockup carries no address, so the special poster sets it in full, one part per line.
       ADDRESS_HTML: lines(target.address || [cfg.locationStrap || ""]),
@@ -168,7 +180,7 @@ function compose(target) {
       HEADING: escapeHtml(target.services[0].music[0].label || ""),
       PIECES_HTML: piecesHtml(target.services),
       STAR_HTML: target.star ? starSvg(target.star) : "",
-      STAR_TOP: 96 - ((target.star && target.star.size) || 70), // logo midline less the upper ray
+      STAR_SIZE: (target.star && target.star.size) || 70,
       FIELD: target.field || "#24150F", // flat veil behind the small type
       TONE: target.tone || "#5F463A",   // multiply tone: the lightest anything behind text can be
       QUIET: target.quiet || "#EBD9C6",
@@ -178,15 +190,15 @@ function compose(target) {
       LIFT_HTML: target.lift ? '<div class="lift"></div>' : "",
       LIFT_AMOUNT: target.lift ? target.lift.amount : 1,
       LIFT_MASK: target.lift
-        ? `radial-gradient(${target.lift.rx}px ${target.lift.ry}px at ${target.lift.x}px ${target.lift.y}px, #000 45%, rgba(0,0,0,0.5) 72%, transparent 100%)`
+        ? `radial-gradient(${target.lift.rx}px ${target.lift.ry}px at ${at(target.lift.x)} ${at(target.lift.y)}, #000 45%, rgba(0,0,0,0.5) 72%, transparent 100%)`
         : "none",
       LIGHT_HTML: target.focus ? '<div class="light"></div>' : "",
       FOCUS_MASK: target.focus
-        ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${target.focus.x}px ${target.focus.y}px, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`
+        ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${at(target.focus.x)} ${at(target.focus.y)}, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`
         : "none",
       // [px from top, opacity] stops for the veil; a spec can override them to hide local detail.
       VEIL_STOPS: (target.veil || [[540, 0], [690, 0.34], [860, 0.52], [960, 0.9]])
-        .map(([y, a]) => `rgba(0,0,0,${a}) ${y}px`).join(", "),
+        .map(([y, a]) => `rgba(0,0,0,${a}) ${at(y)}`).join(", "),
       ART_SIZE: target.artSize || "cover",
     });
   }

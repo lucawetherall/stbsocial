@@ -43,6 +43,11 @@ crop, `star` adds the Epiphany star, `field` / `tone` set the colour behind the 
 of `[px from top, opacity]` stops for how strongly it covers the art. `focus` leaves an ellipse of the
 painting in full light and tones down the rest; `lift` softly brightens one figure; `quiet` and `standfirstColour` set the accent colour.
 
+**A3 poster.** If the spec has an `a3` block, the same command also writes `out/<key>-a3.pdf` (exact A3) and
+`out/<key>-a3-bleed.pdf` (3mm bleed, trim box set, for a print shop). `a3` overrides the crop for the taller
+sheet and can name a larger scan in `a3.image`; `shift` moves the lower tone down. The type is live vector
+text; the painting is flattened to one 300 dpi RGB image (`src/print.js`).
+
 ## Setup
 
 ```

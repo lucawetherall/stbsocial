@@ -108,5 +108,53 @@
     "rx": 128,
     "ry": 150,
     "amount": 1.28
+  },
+  "a3": {
+    "image": {
+      "file": "cache/manual/epiphany-carols-2027-print.jpg",
+      "fullUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg/3840px-Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg"
+    },
+    "focal": "-342px -1022px",
+    "shift": 100,
+    "veil": [
+      [
+        640,
+        0
+      ],
+      [
+        790,
+        0.34
+      ],
+      [
+        960,
+        0.52
+      ],
+      [
+        1056,
+        0.97
+      ],
+      [
+        1141,
+        0.97
+      ],
+      [
+        1230,
+        0.86
+      ]
+    ],
+    "focus": {
+      "x": 530,
+      "y": 521,
+      "rx": 720,
+      "ry": 520,
+      "strength": 0.5
+    },
+    "lift": {
+      "x": 396,
+      "y": 667,
+      "rx": 128,
+      "ry": 150,
+      "amount": 1.28
+    }
   }
 }

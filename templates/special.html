@@ -8,28 +8,32 @@
   Source Serif 4, logo top left, complete music, credits at the foot. Legibility comes from a
   multiply tone (`tone` in the spec) under a flat veil (`field`), not a black scrim: the painting stays visible to
   the foot, yet nothing behind the text can be lighter than the tone.
+  The same page also makes the A3 print poster (`a3` in the spec): --h is the page height, --b the bleed
+  beyond it, --edge the top and bottom margin, --shift how far the lower tone moves down on the taller page.
   Grid: 64px margins; text column 2 starts at 64 + 304px. Spacing steps: 8 16 24 40.
   Tokens are filled by src/compose.js when target.template === "special".
 -->
 <style>
 {{FONT_FACES}}
-:root { --field: {{FIELD}}; --tone: {{TONE}}; --text: #FFFFFF; --quiet: {{QUIET}}; }
+:root { --h: {{PAGE_H}}px; --b: {{BLEED}}px; --edge: {{EDGE}}px; --shift: {{SHIFT}}px; --top: calc(var(--b) + var(--edge) - 40px);
+  --field: {{FIELD}}; --tone: {{TONE}}; --text: #FFFFFF; --quiet: {{QUIET}}; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { width: 1080px; height: 1350px; }
+html, body { width: calc(1080px + 2 * var(--b)); height: calc(var(--h) + 2 * var(--b)); }
+body { overflow: hidden; padding: var(--b); }
 .canvas {
   position: relative; isolation: isolate;
-  width: 1080px; height: 1350px; overflow: hidden; background: var(--field); color: var(--text);
+  width: 1080px; height: var(--h); background: var(--field); color: var(--text);
   display: flex; flex-direction: column; justify-content: space-between;
   font-family: 'Source Serif 4', Georgia, serif;
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   font-feature-settings: "liga", "kern";
 }
-.band { flex: none; padding: 40px 64px; position: relative; z-index: 1; }
+.band { flex: none; padding: var(--edge) 64px; position: relative; z-index: 1; }
 /* Epiphany star (optional, src/star.js): at the opposite margin to the logo, its centre always on the
-   logo's midline (y = 96px), so it can be any size and still line up. */
-.star { position: absolute; top: {{STAR_TOP}}px; right: 64px; }
+   logo's midline, so it can be any size and still line up. */
+.star { position: absolute; top: calc(var(--edge) + 56px - {{STAR_SIZE}}px); right: 64px; }
 .lockup { display: block; height: 112px; width: auto; }
-.art, .lift, .light, .tone, .veil { position: absolute; inset: 0; z-index: -1; }
+.art, .lift, .light, .tone, .veil { position: absolute; inset: calc(-1 * var(--b)); z-index: -1; }
 .art, .lift {
   background-image: {{IMAGE_CSS}}; background-size: {{ART_SIZE}};
   background-position: {{FOCAL}}; background-repeat: no-repeat;
@@ -41,21 +45,20 @@ html, body { width: 1080px; height: 1350px; }
   background: var(--tone); mix-blend-mode: multiply;
   -webkit-mask-image: {{FOCUS_MASK}};
 }
-/* Tone (multiply): clear over the subject, 200–530px; eased in above for the logo, below for the text. */
+/* Tone (multiply): clear over the subject; eased in above for the logo, below for the text. */
 .tone {
   background: var(--tone); mix-blend-mode: multiply;
   -webkit-mask-image: linear-gradient(to bottom,
-    rgba(0,0,0,0.92) 0, rgba(0,0,0,0.86) 110px, rgba(0,0,0,0.48) 180px, rgba(0,0,0,0.14) 235px, transparent 290px,
-    transparent 490px, rgba(0,0,0,0.10) 540px, rgba(0,0,0,0.42) 605px, rgba(0,0,0,0.84) 670px, #000 725px);
+    {{TONE_STOPS}});
 }
 /* Veil (flat colour): quietens detail behind the small type; strongest under the music list. */
 .veil {
   background: var(--field);
   -webkit-mask-image: linear-gradient(to bottom,
-    rgba(0,0,0,0.30) 0, rgba(0,0,0,0.24) 120px, transparent 250px,
+    rgba(0,0,0,0.30) 0, rgba(0,0,0,0.24) calc(120px + var(--top)), transparent calc(250px + var(--top)),
     {{VEIL_STOPS}});
 }
-.text { flex: none; padding: 40px 64px 40px; }
+.text { flex: none; padding: 40px 64px var(--edge); }
 .occasion {
   font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 170px;
   line-height: 0.8; letter-spacing: -1.5px; white-space: nowrap; margin-left: -5px;
@@ -82,10 +85,23 @@ html, body { width: 1080px; height: 1350px; }
   font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 23.5px; line-height: 28px;
 }
 .footer .flabel { color: var(--quiet); margin-right: 8px; }
+/* A3: same type, with the extra height shared between the picture and the line spacing. */
+.a3 .standfirst { margin-top: 50px; }
+.a3 .cols { margin-top: 56px; }
+.a3 .when { line-height: 64px; margin-top: -12px; font-size: 60px; }
+.a3 .heading { line-height: 50px; margin-bottom: 5px; }
+.a3 .pieces > div, .a3 .where { line-height: 40px; }
+.a3 .footer { margin-top: 44px; }
+/* Print passes (src/print.js): the painting is flattened to one image, the type stays live. */
+.pass-art .band, .pass-art .text { visibility: hidden; }
+.flat { position: absolute; left: calc(-1px - var(--b)); top: calc(-1px - var(--b)); z-index: -1;
+  width: calc(1082px + 2 * var(--b)); height: calc(var(--h) + 2px + 2 * var(--b)); }
+/* The sheet rounds up to whole points, so let the colour and the painting run a hair past it: no white edge. */
+.pass-type, .pass-type body { background: var(--field); overflow: visible; }
 </style>
 </head>
 <body>
-<div class="canvas">
+<div class="canvas {{PAGE_CLASS}}">
   <div class="art"></div>{{LIFT_HTML}}{{LIGHT_HTML}}<div class="tone"></div><div class="veil"></div>
   <div class="band">{{LOGO_HTML}}{{STAR_HTML}}</div>
   <div class="text" id="text">

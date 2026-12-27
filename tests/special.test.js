@@ -23,3 +23,13 @@ test("ordinary targets still use the weekly template", () => {
   assert.match(html, /class="scrim-bottom"/);
   assert.doesNotMatch(html, /class="star"|{{\w+}}/);
 });
+
+test("A3 print page: taller sheet, bleed around the trim, same words as the social post", () => {
+  const { a3Page } = require("../src/print.js");
+  const social = compose({ ...spec, template: "special" });
+  const print = compose({ ...spec, ...spec.a3, template: "special", page: { ...a3Page(3), shift: spec.a3.shift } });
+  assert.doesNotMatch(print, /{{\w+}}|undefined|NaN/);
+  assert.match(print, /--h: 1527\.273px; --b: 10\.909px/);
+  const words = (html) => html.slice(html.indexOf('<div class="text"'), html.indexOf("<script>"));
+  assert.equal(words(print), words(social));
+});
