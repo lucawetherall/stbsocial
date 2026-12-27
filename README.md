@@ -27,6 +27,20 @@ node index.js build  [out/services.json]    # compose + render every approved po
   one with the ordinary liturgical day (e.g. *The First Sunday after Trinity*) — so you can
   choose which to post.
 
+### One-off specials
+
+```
+node index.js special specials/<name>.json   # one poster from a hand-written spec → out/
+```
+
+For services that are not on the music list (e.g. a carol service). The spec gives the
+occasion, standfirst, date, services/music (pieces as `composer` + `title`), an optional closing
+`note` and `captionIntro`, and one image with its exact attribution. Check that the image is
+public domain / CC0 yourself: this command does not run the sourcing filter.
+
+It uses `templates/special.html` (full-bleed art under an umber tone). `artSize` and `focal` set the
+crop, `star` adds the Epiphany star, and `field` / `tone` / `veil` adjust the colour behind the text.
+
 ## Setup
 
 ```

@@ -6,6 +6,7 @@
  *   node index.js images [out/services.json]    per target: manifest cache → ACT/Wikidata → Commons
  *   node index.js review                         interactive approval; downloads + writes manifest
  *   node index.js build                          compose + render every approved target → out/
+ *   node index.js special <spec.json>            one-off poster from a hand-written spec
  *
  * `parse` and `build` are non-interactive and re-runnable; `review` is the only interactive
  * step. The tool produces files for manual posting — it never posts anywhere.
@@ -226,6 +227,47 @@ async function cmdBuild(servicesFile) {
   fs.writeFileSync(path.join(OUT, "build-report.json"), JSON.stringify({ posters: report, skipped, failed, noAlt }, null, 2));
 }
 
+// ── special (one-off poster from a hand-written spec, e.g. a carol service) ──
+// Uses templates/special.html. The spec supplies what the music list and calendar normally would: occasion, dateDisplay,
+// services[] (pieces as { composer, title }), an optional note, and one approved image
+// ({ file | fullUrl, attribution }). Nothing is sourced or guessed.
+async function cmdSpecial(specFile) {
+  requireInput(specFile, "special spec (JSON)");
+  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
+  for (const k of ["key", "occasion", "dateDisplay", "services", "image"]) {
+    if (!spec[k]) die(`Special spec is missing "${k}".`);
+  }
+  if (!spec.image.attribution) die("Special spec image needs an exact attribution (credits are never fabricated).");
+  // Pieces are written once as { composer, title }; the caption wants flat text.
+  for (const p of spec.services.flatMap((s) => s.music.flatMap((m) => m.pieces))) {
+    p.text = `${p.composer}, ${p.title}`;
+  }
+  const { compose } = require("./src/compose.js");
+  const { renderHtmlToPng, closeBrowser } = require("./src/render.js");
+  try {
+    const imagePath = await ensureLocalImage(
+      { imageFile: spec.image.file, fullUrl: spec.image.fullUrl, mime: spec.image.mime }, spec.key,
+    );
+    const html = compose({
+      ...spec, template: "special", imageDataUri: await embedImage(imagePath),
+    });
+    fs.mkdirSync(OUT, { recursive: true });
+    const r = await renderHtmlToPng(html, path.join(OUT, `${spec.key}.png`));
+    if (r.fit.textBottom > 1350 || r.fit.widestRight > 1016) {
+      throw new Error(`Text overflows the poster margins: ${JSON.stringify(r.fit)}. Shorten the spec's text.`);
+    }
+    let caption = buildCaption(spec, spec.image.attribution);
+    if (spec.captionIntro) {
+      const [head, date, ...rest] = caption.split("\n");
+      caption = [head, date, "", spec.captionIntro, ...rest].join("\n");
+    }
+    fs.writeFileSync(path.join(OUT, `${spec.key}.caption.txt`), caption);
+    console.log(`  ✓ ${spec.key}.png  ${r.width}×${r.height}  fit=${JSON.stringify(r.fit)}`);
+  } finally {
+    await closeBrowser();
+  }
+}
+
 // ── auto (unattended: parse → images → build, no review) ────────
 function validateMusicList() {
   const listFile = path.join(ROOT, "samples", "music-list.html");
@@ -258,11 +300,14 @@ async function main() {
       case "images": return await cmdImages(arg ? path.resolve(arg) : servicesDefault);
       case "review": return await cmdReview();
       case "build":  return await cmdBuild(arg ? path.resolve(arg) : servicesDefault);
+      case "special":
+        if (!arg) die("Usage: node index.js special <specials/spec.json>");
+        return await cmdSpecial(path.resolve(arg));
       case "auto":
         validateMusicList();
         return await runAuto({ parse: cmdParse, images: cmdImages, build: cmdBuild, servicesFile: servicesDefault });
       default:
-        console.log("Usage: node index.js <parse|images|review|build|auto> [out/services.json]");
+        console.log("Usage: node index.js <parse|images|review|build|auto|special> [out/services.json | spec.json]");
         process.exit(cmd ? 1 : 0);
     }
   } catch (e) {

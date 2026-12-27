@@ -44,6 +44,13 @@ async function renderHtmlToPng(html, outPath) {
     await page.setContent(html, { waitUntil: "networkidle0", timeout: 60000 });
     await page.evaluate(async () => { await document.fonts.ready; });
 
+    // An embedded face only loads once some text uses it; request all four explicitly so a
+    // template that happens not to use one (e.g. upright body text) still passes the check.
+    await page.evaluate(() => Promise.all([
+      '600 64px "Cormorant Garamond"', 'italic 500 28px "Cormorant Garamond"',
+      '400 29px "Source Serif 4"', 'italic 400 29px "Source Serif 4"',
+    ].map((f) => document.fonts.load(f))));
+
     // Verify the actual faces loaded — guards against silent system-serif fallback.
     const fontCheck = await page.evaluate(() => ({
       display: document.fonts.check('600 64px "Cormorant Garamond"'),

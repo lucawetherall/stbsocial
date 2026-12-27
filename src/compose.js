@@ -11,9 +11,11 @@
 
 const fs = require("fs");
 const path = require("path");
+const { starSvg } = require("./star.js");
 
 const ROOT = process.cwd();
 const TEMPLATE = path.join(ROOT, "templates", "poster.html");
+const SPECIAL_TEMPLATE = path.join(ROOT, "templates", "special.html");
 
 let _config = null;
 function config() {
@@ -92,6 +94,15 @@ function musicHtml(services, { labels } = {}) {
     .join("\n");
 }
 
+/** Composer/title rows for the special-service template. */
+function piecesHtml(services) {
+  return services
+    .flatMap((svc) => svc.music.flatMap((m) => m.pieces))
+    .map((p) => `<div class="composer">${escapeHtml(p.composer)}</div>`
+      + `<div class="title">${escapeHtml(p.title)}</div>`)
+    .join("\n");
+}
+
 /**
  * compose(target) → HTML string.
  * target: {
@@ -100,7 +111,8 @@ function musicHtml(services, { labels } = {}) {
  */
 function compose(target) {
   const cfg = config();
-  const tpl = fs.readFileSync(TEMPLATE, "utf8");
+  const special = target.template === "special";
+  const tpl = fs.readFileSync(special ? SPECIAL_TEMPLATE : TEMPLATE, "utf8");
 
   const occasion = target.occasion || "";
   const isShort = occasion.replace(/\s+/g, "").length <= 16;
@@ -135,13 +147,34 @@ function compose(target) {
     OCCASION: escapeHtml(occasion),
     OCCASION_CLASS: isShort ? "caps" : "",
     DATELINE: escapeHtml(target.dateDisplay || ""),
-    MUSIC_HTML: musicHtml(target.services, { labels: target.musicLabels }),
+    MUSIC_HTML: special ? "" : musicHtml(target.services, { labels: target.musicLabels }),
+    NOTE_HTML: target.note ? `<div class="note">${escapeHtml(target.note)}</div>` : "",
     FOOTER_HTML: (cfg.staff && cfg.staff.length)
       ? `<div class="footer">${cfg.staff
           .map((s) => `<span class="fcredit"><span class="flabel">${escapeHtml(s.role)}</span>${escapeHtml(s.name)}</span>`)
           .join("")}</div>`
       : "",
   };
+
+  if (special) {
+    const lines = (a) => a.filter(Boolean).map((l) => `<span>${escapeHtml(l)}</span>`).join("");
+    const lockup = dataUri(path.join(ROOT, "assets", "logo-lockup-white.png"), "image/png");
+    Object.assign(repl, {
+      LOGO_HTML: `<img class="lockup" src="${lockup}" alt="${escapeHtml(cfg.church)}">`,
+      // The lockup carries no address, so the special poster sets it in full, one part per line.
+      ADDRESS_HTML: lines(target.address || [cfg.locationStrap || ""]),
+      WHEN_HTML: lines(target.when || [target.dateDisplay, target.services[0].time]),
+      STANDFIRST: escapeHtml(target.standfirst || ""),
+      HEADING: escapeHtml(target.services[0].music[0].label || ""),
+      PIECES_HTML: piecesHtml(target.services),
+      STAR_HTML: target.star ? starSvg(target.star) : "",
+      FIELD: target.field || "#24150F", // flat veil behind the small type
+      TONE: target.tone || "#5F463A",   // multiply tone: the lightest anything behind text can be
+      QUIET: target.quiet || "#EBD9C6",
+      VEIL: String(target.veil != null ? target.veil : 0.9),
+      ART_SIZE: target.artSize || "cover",
+    });
+  }
 
   return tpl.replace(/{{(\w+)}}/g, (_, k) => (k in repl ? repl[k] : ""));
 }
