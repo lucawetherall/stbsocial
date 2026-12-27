@@ -39,7 +39,8 @@ occasion, standfirst, date, services/music (pieces as `composer` + `title`), an 
 public domain / CC0 yourself: this command does not run the sourcing filter.
 
 It uses `templates/special.html` (full-bleed art under an umber tone). `artSize` and `focal` set the
-crop, `star` adds the Epiphany star, and `field` / `tone` / `veil` adjust the colour behind the text.
+crop, `star` adds the Epiphany star, `field` / `tone` set the colour
+behind the text, and `veil` is a list of `[px from top, opacity]` stops for how strongly it covers the art.
 
 ## Setup
 

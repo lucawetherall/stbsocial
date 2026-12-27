@@ -3,7 +3,7 @@
   "occasion": "Epiphany Carols",
   "standfirst": "A Sequence of Readings and Carols for the Epiphany",
   "dateDisplay": "Sunday 3rd January",
-  "focal": "-325px -1067px",
+  "focal": "-342px -1093px",
   "services": [
     {
       "time": "6.00pm",
@@ -62,8 +62,35 @@
     "6.00pm"
   ],
   "star": {
-    "size": 66,
-    "fall": 104
+    "size": 48,
+    "fall": 64
   },
-  "artSize": "2307px 2523px"
+  "artSize": "2352px 2573px",
+  "veil": [
+    [
+      540,
+      0
+    ],
+    [
+      690,
+      0.34
+    ],
+    [
+      860,
+      0.52
+    ],
+    [
+      985,
+      0.97
+    ],
+    [
+      1070,
+      0.97
+    ],
+    [
+      1160,
+      0.86
+    ]
+  ],
+  "tone": "#7A5E4E"
 }

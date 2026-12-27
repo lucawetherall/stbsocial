@@ -171,7 +171,9 @@ function compose(target) {
       FIELD: target.field || "#24150F", // flat veil behind the small type
       TONE: target.tone || "#5F463A",   // multiply tone: the lightest anything behind text can be
       QUIET: target.quiet || "#EBD9C6",
-      VEIL: String(target.veil != null ? target.veil : 0.9),
+      // [px from top, opacity] stops for the veil; a spec can override them to hide local detail.
+      VEIL_STOPS: (target.veil || [[540, 0], [690, 0.34], [860, 0.52], [960, 0.9]])
+        .map(([y, a]) => `rgba(0,0,0,${a}) ${y}px`).join(", "),
       ART_SIZE: target.artSize || "cover",
     });
   }
