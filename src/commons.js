@@ -8,7 +8,7 @@ const path = require("path");
 const sharp = require("sharp");
 const { politeFetch } = require("./act-client.js");
 
-const WIDTHS = [3840, 1920]; // largest first: 3840px keeps an A3 print sharp
+const WIDTHS = [3840, 1920]; // largest first; a smaller scan comes back enlarged
 const CACHE = path.join(process.cwd(), "cache", "images");
 
 /** "File:Some name.jpg", a Commons page URL or a bare name → "Some_name.jpg". */

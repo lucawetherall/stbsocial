@@ -232,7 +232,7 @@ async function cmdBuild(servicesFile) {
 async function cmdSpecial(specFile) {
   requireInput(specFile, "special spec (JSON)");
   const sharp = require("sharp");
-  const { expandSpec, placeArt } = require("./src/special.js");
+  const { expandSpec, placeArt, printPpi } = require("./src/special.js");
   const { compose } = require("./src/compose.js");
   const { renderHtmlToPng, closeBrowser } = require("./src/render.js");
   const { renderHtmlToPdf, a3Page } = require("./src/print.js");
@@ -275,7 +275,7 @@ async function cmdSpecial(specFile) {
       check(fit, page.height, "A3 poster");
       console.log(`  ✓ ${key}-${suffix}.pdf  ${297 + 2 * bleedMm}×${420 + 2 * bleedMm}mm`);
     }
-    const ppi = Math.round((image.width * 1080) / parseFloat(place.artSize) / (297 / 25.4));
+    const ppi = printPpi(spec.art, image.width, place.artSize);
     console.log(`  The painting prints at ${ppi} pixels per inch on A3${ppi < 110 ? " — soft: use a wider crop or a larger scan" : ""}.`);
   } finally {
     await closeBrowser();
@@ -304,7 +304,7 @@ async function cmdArt(query) {
   await drawGrid(await fetchPainting(file), path.join(OUT, "art-grid.jpg"));
   console.log(`Commons lists it as: ${info.title} — ${info.artist || "artist not given"}, ${info.width}×${info.height}, ${info.licence}`);
   console.log("Read the crop off out/art-grid.jpg, and write the credit yourself (artist, title, date, gallery):\n");
-  console.log(`  "art": ${JSON.stringify({ file, licence: info.licence, credit: "", crop: { left: 0, top: 0, width: 1 } }, null, 2).replace(/\n/g, "\n  ")}`);
+  console.log(`  "art": ${JSON.stringify({ file, scanWidth: info.width, licence: info.licence, credit: "", crop: { left: 0, top: 0, width: 1 } }, null, 2).replace(/\n/g, "\n  ")}`);
 }
 
 // ── auto (unattended: parse → images → build, no review) ────────

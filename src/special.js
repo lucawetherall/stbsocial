@@ -86,4 +86,10 @@ function placeArt(art, image, { height = 1350, bleed = 0 } = {}) {
   };
 }
 
-module.exports = { expandSpec, placeArt, readDate, readPiece };
+/** True sharpness on A3. Commons enlarges small scans to fill its thumbnail sizes, so trust `scanWidth` over the file. */
+function printPpi(art, fileWidth, artSize) {
+  const pixels = Math.min(fileWidth, art.scanWidth || Infinity);
+  return Math.round((pixels * 1080) / parseFloat(artSize) / (297 / 25.4));
+}
+
+module.exports = { expandSpec, placeArt, printPpi, readDate, readPiece };

@@ -47,6 +47,7 @@ Copy `specials/epiphany-carols-2027.json` and change what differs:
 | `date`, `time` | `YYYY-MM-DD` (the weekday is worked out from it), and the time as it should be printed. |
 | `music` | Headings, each with a list of `"Composer: Title"`. |
 | `art.file`, `licence`, `credit` | The name on Wikimedia Commons, its licence, and an exact credit. Or `art.path` for a local file. |
+| `art.scanWidth` | The original scan's width in pixels (`art` fills it in), used to report how sharp the A3 print will be. |
 | `art.crop` | `left`, `top` and `width` of the part to show, as fractions of the painting read off the grid. |
 | `art.focus` | Optional `[x, y]` to keep in full light. By default it is the middle of the picture area. |
 | `art.brighten` | Optional: softly brightens one figure, `{ "at": [x, y], "radius": [rx, ry] }`. |

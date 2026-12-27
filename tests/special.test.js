@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const { compose } = require("../src/compose.js");
-const { expandSpec, placeArt, readDate, readPiece } = require("../src/special.js");
+const { expandSpec, placeArt, printPpi, readDate, readPiece } = require("../src/special.js");
 const { a3Page } = require("../src/print.js");
 const { commonsName, commonsUrl } = require("../src/commons.js");
 const { commonsSearch } = require("../src/act-client.js");
@@ -80,6 +80,12 @@ test("the brightened figure is the same spot in the painting on both pages", () 
     return p.lift.y - y;
   };
   assert.ok(Math.abs(spot() - spot(a3Page(3))) <= 1);
+});
+
+test("print sharpness counts the scan's own pixels, not an enlarged copy's", () => {
+  const { artSize } = placeArt({ crop: { left: 0, top: 0, width: 0.5 } }, painting, a3Page(3));
+  assert.equal(printPpi({}, 3840, artSize), 164);
+  assert.equal(printPpi({ scanWidth: 1920 }, 3840, artSize), 82);
 });
 
 test("Commons names and addresses", () => {
