@@ -16,11 +16,15 @@ const puppeteer = require("puppeteer");
 
 const POSTER = { width: 1080, height: 1350, scale: 2 };
 
+// Claude Code cloud sessions come with Chromium here; everywhere else Puppeteer uses its own download.
+const CLOUD_CHROMIUM = "/opt/pw-browsers/chromium";
+
 let _browser = null;
 async function getBrowser() {
   if (!_browser) {
     _browser = await puppeteer.launch({
       headless: true,
+      ...(!process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(CLOUD_CHROMIUM) && { executablePath: CLOUD_CHROMIUM }),
       args: ["--no-sandbox", "--disable-setuid-sandbox", "--force-color-profile=srgb"],
     });
   }

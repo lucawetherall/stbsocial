@@ -166,6 +166,8 @@ async function commonsSearch(query, { cache = true } = {}) {
     + `&generator=search&gsrsearch=${encodeURIComponent(query)}&gsrnamespace=6&gsrlimit=15`
     + `&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=600`;
   const ii = await (await politeFetch(url)).json();
+  // A refusal can arrive as a normal response: never cache it as "nothing found".
+  if (ii.error) throw new Error(`Wikimedia Commons refused the search: ${ii.error.info || ii.error.code}`);
 
   const candidates = [];
   const pages = Object.values(ii.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));

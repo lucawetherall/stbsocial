@@ -2,6 +2,7 @@
   "church": "St Barnabas Church, Ealing",
   "churchFormal": "The Parish Church of St Barnabas, Ealing",
   "locationStrap": "Pitshanger Lane, London W5 1QG",
+  "addressLines": ["Pitshanger Lane, Ealing", "London W5 1QG"],
   "calendar": "common-worship",
   "patron": { "name": "Barnabas the Apostle", "keywords": ["Paul and Barnabas at Lystra", "Saint Barnabas Apostle"] },
   "staff": [

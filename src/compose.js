@@ -94,12 +94,14 @@ function musicHtml(services, { labels } = {}) {
     .join("\n");
 }
 
-/** Composer/title rows for the special-service template. */
+/** Headings and composer/title rows for the special-service template. */
 function piecesHtml(services) {
   return services
-    .flatMap((svc) => svc.music.flatMap((m) => m.pieces))
-    .map((p) => `<div class="composer">${escapeHtml(p.composer)}</div>`
-      + `<div class="title">${escapeHtml(p.title)}</div>`)
+    .flatMap((svc) => svc.music)
+    .map((m) => `<div class="heading">${escapeHtml(m.label)}</div>\n` + m.pieces
+      .map((p) => `<div class="composer">${escapeHtml(p.composer)}</div>`
+        + `<div class="title">${escapeHtml(p.title)}</div>`)
+      .join("\n"))
     .join("\n");
 }
 
@@ -160,31 +162,33 @@ function compose(target) {
     const lines = (a) => a.filter(Boolean).map((l) => `<span>${escapeHtml(l)}</span>`).join("");
     const lockup = dataUri(path.join(ROOT, "assets", "logo-lockup-white.png"), "image/png");
     // Page geometry: the social post by default; the A3 print poster overrides it.
-    const page = { height: 1350, edge: 40, shift: 0, bleed: 0, className: "", ...target.page };
+    const page = { height: 1350, edge: 40, textTop: 651, bleed: 0, className: "", ...target.page };
     // Distances measured from the top of the trimmed page; the art layers start `bleed` px above it.
     const at = (px) => `calc(${px}px + var(--b))`;
+    // --shift (set by the template's __fit) keeps the lower tone and veil in step with the top of the text.
+    const low = (px) => `calc(${px}px + var(--b) + var(--shift))`;
     const stops = (list, y) => list.map(([px, a]) => `rgba(0,0,0,${a}) ${y(px)}`).join(", ");
     Object.assign(repl, {
-      PAGE_H: page.height, BLEED: page.bleed, EDGE: page.edge, SHIFT: page.shift, PAGE_CLASS: page.className,
+      PAGE_H: page.height, BLEED: page.bleed, EDGE: page.edge, TEXT_TOP: page.textTop, PAGE_CLASS: page.className,
       FOCAL: (target.focal || "center").replace(/-?[\d.]+(?=px)/g, "calc($&").replace(/px/g, "px + var(--b))"),
       TONE_STOPS: [
         stops([[0, 0.92]], () => "0"),
         stops([[110, 0.86], [180, 0.48], [235, 0.14], [290, 0]], (px) => `calc(${px}px + var(--top))`),
-        stops([[490, 0], [540, 0.10], [605, 0.42], [670, 0.84], [725, 1]], (px) => `calc(${px}px + var(--b) + var(--shift))`),
+        stops([[490, 0], [540, 0.10], [605, 0.42], [670, 0.84], [725, 1]], low),
       ].join(", "),
       LOGO_HTML: `<img class="lockup" src="${lockup}" alt="${escapeHtml(cfg.church)}">`,
       // The lockup carries no address, so the special poster sets it in full, one part per line.
-      ADDRESS_HTML: lines(target.address || [cfg.locationStrap || ""]),
+      ADDRESS_HTML: lines(target.address || cfg.addressLines || [cfg.locationStrap || ""]),
+      OCCASION_LINES: lines(target.occasionLines || [occasion]),
       WHEN_HTML: lines(target.when || [target.dateDisplay, target.services[0].time]),
       STANDFIRST: escapeHtml(target.standfirst || ""),
-      HEADING: escapeHtml(target.services[0].music[0].label || ""),
       PIECES_HTML: piecesHtml(target.services),
       STAR_HTML: target.star ? starSvg(target.star) : "",
       STAR_SIZE: (target.star && target.star.size) || 70,
       FIELD: target.field || "#24150F", // flat veil behind the small type
-      TONE: target.tone || "#5F463A",   // multiply tone: the lightest anything behind text can be
-      QUIET: target.quiet || "#EBD9C6",
-      STANDFIRST_COLOUR: target.standfirstColour || "#FFFFFF",
+      TONE: target.tone || "#7A5E4E",   // multiply tone: the lightest anything behind text can be
+      QUIET: target.quiet || "#E9CA86", // gold, from the halos
+      STANDFIRST_COLOUR: target.standfirstColour || target.quiet || "#E9CA86",
       // focus {x, y, rx, ry, strength}: ellipse (px) left in full light while the rest is toned down.
       // lift {x, y, rx, ry, amount}: ellipse (px) brightened by `amount` (1 = unchanged), fading to nothing at its edge.
       LIFT_HTML: target.lift ? '<div class="lift"></div>' : "",
@@ -196,9 +200,8 @@ function compose(target) {
       FOCUS_MASK: target.focus
         ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${at(target.focus.x)} ${at(target.focus.y)}, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`
         : "none",
-      // [px from top, opacity] stops for the veil; a spec can override them to hide local detail.
-      VEIL_STOPS: (target.veil || [[540, 0], [690, 0.34], [860, 0.52], [960, 0.9]])
-        .map(([y, a]) => `rgba(0,0,0,${a}) ${at(y)}`).join(", "),
+      // Strongest where the music list starts, so that no detail of the painting shows through it.
+      VEIL_STOPS: stops([[540, 0], [690, 0.34], [860, 0.52], [985, 0.97], [1070, 0.97], [1160, 0.86]], low),
       ART_SIZE: target.artSize || "cover",
     });
   }

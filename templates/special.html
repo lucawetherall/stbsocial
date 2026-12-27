@@ -9,13 +9,13 @@
   multiply tone (`tone` in the spec) under a flat veil (`field`), not a black scrim: the painting stays visible to
   the foot, yet nothing behind the text can be lighter than the tone.
   The same page also makes the A3 print poster (`a3` in the spec): --h is the page height, --b the bleed
-  beyond it, --edge the top and bottom margin, --shift how far the lower tone moves down on the taller page.
+  beyond it, --edge the top and bottom margin, --shift how far the lower tone moves to follow the text.
   Grid: 64px margins; text column 2 starts at 64 + 304px. Spacing steps: 8 16 24 40.
   Tokens are filled by src/compose.js when target.template === "special".
 -->
 <style>
 {{FONT_FACES}}
-:root { --h: {{PAGE_H}}px; --b: {{BLEED}}px; --edge: {{EDGE}}px; --shift: {{SHIFT}}px; --top: calc(var(--b) + var(--edge) - 40px);
+:root { --h: {{PAGE_H}}px; --b: {{BLEED}}px; --edge: {{EDGE}}px; --shift: 0px; --top: calc(var(--b) + var(--edge) - 40px);
   --field: {{FIELD}}; --tone: {{TONE}}; --text: #FFFFFF; --quiet: {{QUIET}}; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: calc(1080px + 2 * var(--b)); height: calc(var(--h) + 2 * var(--b)); }
@@ -67,16 +67,22 @@ body { overflow: hidden; padding: var(--b); }
   font-family: 'Cormorant Garamond', serif; font-weight: 500; font-style: italic;
   font-size: 40px; line-height: 1; margin-top: 46px; white-space: nowrap; color: {{STANDFIRST_COLOUR}};
 }
+.standfirst:has(> :empty) { display: none; }
+.occasion span { display: block; width: max-content; }
+.occasion span + span { margin-top: 0.1em; }
 .cols { display: grid; grid-template-columns: 280px 1fr; column-gap: 24px; margin-top: 46px; }
 /* Left column runs the full height so the address shares baselines with the last two pieces. */
-.left { display: flex; flex-direction: column; justify-content: space-between; }
+.left { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
 .when { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 58px; line-height: 56px; margin-top: -8px; letter-spacing: -0.3px; }
-.when span { display: block; }
+.when span { display: block; width: max-content; }
 .where { font-size: 24px; line-height: 35px; color: var(--quiet); }
 .where span { display: block; }
-.heading { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px; line-height: 46px; margin: 1px 0 3px; }
-.pieces { display: grid; grid-template-columns: max-content 1fr; column-gap: 24px; }
-.pieces > div { font-size: 24px; line-height: 35px; white-space: nowrap; }
+.heading { grid-column: 1 / -1; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px; line-height: 46px; margin: 1px 0 3px; }
+.title + .heading { margin-top: 12px; }
+.pieces { display: grid; grid-template-columns: max-content 1fr; column-gap: 24px; align-content: start; }
+.composer, .title { font-size: var(--pt, 24px); line-height: 35px; white-space: nowrap; }
+.wrap { grid-template-columns: fit-content(44%) minmax(0, 1fr); }
+.wrap .composer, .wrap .title { white-space: normal; line-height: 28px; padding: 3.5px 0; text-wrap: balance; }
 .composer { color: var(--quiet); }
 .title { font-style: italic; }
 .note { font-size: 23px; line-height: 32px; margin-top: 24px; color: var(--text); }
@@ -90,7 +96,8 @@ body { overflow: hidden; padding: var(--b); }
 .a3 .cols { margin-top: 56px; }
 .a3 .when { line-height: 64px; margin-top: -12px; font-size: 60px; }
 .a3 .heading { line-height: 50px; margin-bottom: 5px; }
-.a3 .pieces > div, .a3 .where { line-height: 40px; }
+.a3 .composer, .a3 .title, .a3 .where { line-height: 40px; }
+.a3 .wrap .composer, .a3 .wrap .title { line-height: 30px; padding: 5px 0; }
 .a3 .footer { margin-top: 44px; }
 /* Print passes (src/print.js): the painting is flattened to one image, the type stays live. */
 .pass-art .band, .pass-art .text { visibility: hidden; }
@@ -105,17 +112,14 @@ body { overflow: hidden; padding: var(--b); }
   <div class="art"></div>{{LIFT_HTML}}{{LIGHT_HTML}}<div class="tone"></div><div class="veil"></div>
   <div class="band">{{LOGO_HTML}}{{STAR_HTML}}</div>
   <div class="text" id="text">
-    <div class="occasion"><span id="occasion">{{OCCASION}}</span></div>
+    <div class="occasion" id="occasion">{{OCCASION_LINES}}</div>
     <div class="standfirst"><span id="standfirst">{{STANDFIRST}}</span></div>
     <div class="cols">
       <div class="left">
         <div class="when">{{WHEN_HTML}}</div>
         <div class="where">{{ADDRESS_HTML}}</div>
       </div>
-      <div>
-        <div class="heading">{{HEADING}}</div>
-        <div class="pieces" id="pieces">{{PIECES_HTML}}</div>
-      </div>
+      <div class="pieces" id="pieces">{{PIECES_HTML}}</div>
     </div>
     {{NOTE_HTML}}
     {{FOOTER_HTML}}
@@ -124,20 +128,35 @@ body { overflow: hidden; padding: var(--b); }
 <script>
 // Set the title and subtitle to the full measure, then report the geometry so overflow is never silent.
 window.__fit = function () {
-  var occ = document.getElementById('occasion'), text = document.getElementById('text');
+  var all = function (q) { return Array.prototype.slice.call(document.querySelectorAll(q)); };
+  var widest = function (els) { return Math.max.apply(null, els.map(function (e) { return e.getBoundingClientRect().width; })); };
+  var occ = document.getElementById('occasion'), text = document.getElementById('text'), lines = all('.occasion span');
   var size = 170, measure = 1080 - 128 + 8;
-  occ.parentNode.style.fontSize = size + 'px';
-  while (occ.getBoundingClientRect().width > measure && size > 60) { size -= 1; occ.parentNode.style.fontSize = size + 'px'; }
+  occ.style.fontSize = size + 'px';
+  while (widest(lines) > measure && size > 60) { size -= 1; occ.style.fontSize = size + 'px'; }
   // The subtitle shares the title's measure when it is long enough to (36–52px).
   var sub = document.getElementById('standfirst'), subSize = 52;
   sub.parentNode.style.fontSize = subSize + 'px';
   while (sub.getBoundingClientRect().width > 952 && subSize > 36) { subSize -= 0.25; sub.parentNode.style.fontSize = subSize + 'px'; }
-  var right = 0;
-  document.querySelectorAll('.standfirst, .pieces > div, .note, .when span, .where span').forEach(function (e) {
-    var r = document.createRange(); r.selectNodeContents(e); right = Math.max(right, r.getBoundingClientRect().right);
-  });
-  return { occasionSize: size, standfirstSize: subSize, textTop: Math.round(text.getBoundingClientRect().top),
-    widestRight: Math.round(right), textBottom: Math.round(text.getBoundingClientRect().bottom), scale: 1 };
+  // The date keeps to its column, whatever the month.
+  var when = document.querySelector('.when'), whenSize = parseFloat(getComputedStyle(when).fontSize);
+  while (widest(all('.when span')) > 280 && whenSize > 40) { whenSize -= 0.5; when.style.fontSize = whenSize + 'px'; }
+  // Long pieces: take the whole list down together (24–22px), then let the longest lines wrap.
+  var bleed = document.querySelector('.canvas').getBoundingClientRect().left;
+  var right = function (q) {
+    return Math.max.apply(null, all(q).map(function (e) {
+      var r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right - bleed;
+    }));
+  };
+  var piece = 24;
+  while (right('.composer, .title') > 1016 && piece > 22) { piece -= 0.25; document.documentElement.style.setProperty('--pt', piece + 'px'); }
+  if (right('.composer, .title') > 1016) document.getElementById('pieces').classList.add('wrap');
+  // The tone was drawn for text starting {{TEXT_TOP}}px down; move it with the text when there is more or less of it.
+  var box = text.getBoundingClientRect(), top = box.top - bleed;
+  document.documentElement.style.setProperty('--shift', (Math.round(top) - {{TEXT_TOP}}) + 'px');
+  return { occasionSize: size, standfirstSize: subSize, pieceSize: piece, textTop: Math.round(top),
+    widestRight: Math.round(right((size > 60 ? '' : '.occasion span, ') + '.standfirst, .composer, .title, .note, .when span, .where span')),
+    textBottom: Math.round(box.bottom - bleed), scale: 1 };
 };
 </script>
 </body>

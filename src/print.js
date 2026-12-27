@@ -17,7 +17,7 @@ const DPI = 300;
 function a3Page(bleedMm = 0) {
   return {
     height: +(A3.heightMm * PX_PER_MM).toFixed(3), bleed: +(bleedMm * PX_PER_MM).toFixed(3),
-    edge: 64, className: "a3",
+    edge: 64, textTop: 638, className: "a3",
   };
 }
 

@@ -6,7 +6,8 @@
  *   node index.js images [out/services.json]    per target: manifest cache → ACT/Wikidata → Commons
  *   node index.js review                         interactive approval; downloads + writes manifest
  *   node index.js build                          compose + render every approved target → out/
- *   node index.js special <spec.json>            one-off poster from a hand-written spec
+ *   node index.js art "words" | "File:…"         find or vet a painting for a special
+ *   node index.js special <spec.json>            special service: social post, caption and A3 posters
  *
  * `parse` and `build` are non-interactive and re-runnable; `review` is the only interactive
  * step. The tool produces files for manual posting — it never posts anywhere.
@@ -227,67 +228,83 @@ async function cmdBuild(servicesFile) {
   fs.writeFileSync(path.join(OUT, "build-report.json"), JSON.stringify({ posters: report, skipped, failed, noAlt }, null, 2));
 }
 
-/** A3 print PDFs of a special: exact A3, and A3 with 3mm bleed for a print shop. `spec.a3` overrides the crop. */
-async function buildA3(spec) {
-  const { compose } = require("./src/compose.js");
-  const { renderHtmlToPdf, a3Page } = require("./src/print.js");
-  const image = { ...spec.image, ...spec.a3.image };
-  const imagePath = await ensureLocalImage(
-    { imageFile: image.file, fullUrl: image.fullUrl, mime: image.mime }, `${spec.key}-print`,
-  );
-  for (const [suffix, bleedMm] of [["a3", 0], ["a3-bleed", 3]]) {
-    const page = { ...a3Page(bleedMm), shift: spec.a3.shift || 0 };
-    const html = compose({ ...spec, ...spec.a3, template: "special", page, imagePath, imageMime: image.mime });
-    const fit = await renderHtmlToPdf(html, path.join(OUT, `${spec.key}-${suffix}.pdf`), {
-      bleedMm, title: `${spec.occasion}, ${spec.dateDisplay}`,
-    });
-    if (fit.textBottom > Math.ceil(page.height + page.bleed) || fit.widestRight > 1016 + page.bleed) {
-      throw new Error(`Text overflows the A3 margins: ${JSON.stringify(fit)}. Shorten the spec's text.`);
-    }
-    console.log(`  ✓ ${spec.key}-${suffix}.pdf  ${297 + 2 * bleedMm}×${420 + 2 * bleedMm}mm  fit=${JSON.stringify(fit)}`);
-  }
-}
-
-// ── special (one-off poster from a hand-written spec, e.g. a carol service) ──
-// Uses templates/special.html. The spec supplies what the music list and calendar normally would: occasion, dateDisplay,
-// services[] (pieces as { composer, title }), an optional note, and one approved image
-// ({ file | fullUrl, attribution }). Nothing is sourced or guessed.
+/** One spec → social post, caption, and A3 PDFs (exact size, and with 3mm bleed for a print shop). */
 async function cmdSpecial(specFile) {
   requireInput(specFile, "special spec (JSON)");
-  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
-  for (const k of ["key", "occasion", "dateDisplay", "services", "image"]) {
-    if (!spec[k]) die(`Special spec is missing "${k}".`);
-  }
-  if (!spec.image.attribution) die("Special spec image needs an exact attribution (credits are never fabricated).");
-  // Pieces are written once as { composer, title }; the caption wants flat text.
-  for (const p of spec.services.flatMap((s) => s.music.flatMap((m) => m.pieces))) {
-    p.text = `${p.composer}, ${p.title}`;
-  }
+  const sharp = require("sharp");
+  const { expandSpec, placeArt } = require("./src/special.js");
   const { compose } = require("./src/compose.js");
   const { renderHtmlToPng, closeBrowser } = require("./src/render.js");
+  const { renderHtmlToPdf, a3Page } = require("./src/print.js");
+  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
+  const key = path.basename(specFile, ".json");
+  const target = expandSpec(spec, key);
+  const imagePath = spec.art.path
+    ? path.resolve(path.dirname(specFile), spec.art.path)
+    : await require("./src/commons.js").fetchPainting(spec.art.file);
+  requireInput(imagePath, "painting");
+  const image = await sharp(imagePath).metadata();
+  const check = (fit, height, what) => {
+    if (fit.textBottom > Math.ceil(height) || fit.widestRight > 1016) {
+      throw new Error(`The text runs past the margins of the ${what}: ${JSON.stringify(fit)}. Shorten the longest line.`);
+    }
+    if (fit.textTop < height * 0.4) console.warn(`  ! The text covers most of the ${what}. Consider listing less music.`);
+  };
+
+  fs.mkdirSync(OUT, { recursive: true });
   try {
-    const imagePath = await ensureLocalImage(
-      { imageFile: spec.image.file, fullUrl: spec.image.fullUrl, mime: spec.image.mime }, spec.key,
-    );
-    const html = compose({
-      ...spec, template: "special", imageDataUri: await embedImage(imagePath),
-    });
-    fs.mkdirSync(OUT, { recursive: true });
-    const r = await renderHtmlToPng(html, path.join(OUT, `${spec.key}.png`));
-    if (r.fit.textBottom > 1350 || r.fit.widestRight > 1016) {
-      throw new Error(`Text overflows the poster margins: ${JSON.stringify(r.fit)}. Shorten the spec's text.`);
-    }
-    let caption = buildCaption(spec, spec.image.attribution);
-    if (spec.captionIntro) {
+    const art = placeArt(spec.art, image);
+    if (art.zoom > 1.01) console.warn(`  ! Crop enlarged ${Math.round((art.zoom - 1) * 100)}%: that part of the painting is too shallow for the page.`);
+    const r = await renderHtmlToPng(compose({ ...target, ...art, imagePath }), path.join(OUT, `${key}.png`));
+    check(r.fit, 1350, "social post");
+    console.log(`  ✓ ${key}.png  ${r.width}×${r.height}`);
+
+    let caption = buildCaption(target, target.attribution);
+    if (target.captionIntro) {
       const [head, date, ...rest] = caption.split("\n");
-      caption = [head, date, "", spec.captionIntro, ...rest].join("\n");
+      caption = [head, date, "", target.captionIntro, ...rest].join("\n");
     }
-    fs.writeFileSync(path.join(OUT, `${spec.key}.caption.txt`), caption);
-    console.log(`  ✓ ${spec.key}.png  ${r.width}×${r.height}  fit=${JSON.stringify(r.fit)}`);
-    if (spec.a3) await buildA3(spec);
+    fs.writeFileSync(path.join(OUT, `${key}.caption.txt`), caption);
+    console.log(`  ✓ ${key}.caption.txt`);
+
+    const place = placeArt(spec.art, image, a3Page(3)); // same picture on both sheets
+    for (const [suffix, bleedMm] of [["a3", 0], ["a3-bleed", 3]]) {
+      const page = a3Page(bleedMm);
+      const fit = await renderHtmlToPdf(compose({ ...target, ...place, imagePath, page }),
+        path.join(OUT, `${key}-${suffix}.pdf`), { bleedMm, title: `${target.occasion}, ${target.dateDisplay}` });
+      check(fit, page.height, "A3 poster");
+      console.log(`  ✓ ${key}-${suffix}.pdf  ${297 + 2 * bleedMm}×${420 + 2 * bleedMm}mm`);
+    }
+    const ppi = Math.round((image.width * 1080) / parseFloat(place.artSize) / (297 / 25.4));
+    console.log(`  The painting prints at ${ppi} pixels per inch on A3${ppi < 110 ? " — soft: use a wider crop or a larger scan" : ""}.`);
   } finally {
     await closeBrowser();
   }
+}
+
+/** Find a painting (search words), or vet and fetch one ("File:…" or a Commons URL) and grid it for cropping. */
+async function cmdArt(query) {
+  if (!query) die('Usage: node index.js art "search words" | "File:Name on Commons.jpg"');
+  const { commonsSearch, commonsFileInfo, isOutOfCopyright } = require("./src/act-client.js");
+  const { commonsName, fetchPainting, drawGrid, drawOptions } = require("./src/commons.js");
+  fs.mkdirSync(OUT, { recursive: true });
+  if (!/^(File:|https?:)/i.test(query)) {
+    const found = (await commonsSearch(query).catch((e) => {
+      throw new Error(/429/.test(e.message) ? "Wikimedia Commons is limiting requests from this address. Try again in a few minutes." : e.message);
+    })).slice(0, 12).map((c) => ({ ...c, file: commonsName(c.fullUrl) }));
+    if (!found.length) return console.log("No public-domain paintings found. Try fewer or different words.");
+    found.forEach((c, i) => console.log(`${String(i + 1).padStart(2)}  ${c.title} — ${c.artist || "artist not given"}, ${c.width}×${c.height}\n    File:${c.file}`));
+    await drawOptions(found, path.join(OUT, "art-options.jpg"));
+    return console.log("\nPictures: out/art-options.jpg. Then: node index.js art \"File:…\"");
+  }
+  const file = commonsName(query);
+  const info = await commonsFileInfo(`File:${file}`);
+  if (!info) die(`Could not read the licence of "${file}" on Wikimedia Commons. Check the name, or try again in a few minutes.`);
+  if (!isOutOfCopyright(info.licence)) die(`"${file}" is not public domain or CC0 (Commons says "${info.licence}"). Choose another.`);
+  await drawGrid(await fetchPainting(file), path.join(OUT, "art-grid.jpg"));
+  console.log(`Commons lists it as: ${info.title} — ${info.artist || "artist not given"}, ${info.width}×${info.height}, ${info.licence}`);
+  console.log("Read the crop off out/art-grid.jpg, and write the credit yourself (artist, title, date, gallery):\n");
+  console.log(`  "art": ${JSON.stringify({ file, licence: info.licence, credit: "", crop: { left: 0, top: 0, width: 1 } }, null, 2).replace(/\n/g, "\n  ")}`);
 }
 
 // ── auto (unattended: parse → images → build, no review) ────────
@@ -325,15 +342,18 @@ async function main() {
       case "special":
         if (!arg) die("Usage: node index.js special <specials/spec.json>");
         return await cmdSpecial(path.resolve(arg));
+      case "art":
+        return await cmdArt(arg);
       case "auto":
         validateMusicList();
         return await runAuto({ parse: cmdParse, images: cmdImages, build: cmdBuild, servicesFile: servicesDefault });
       default:
-        console.log("Usage: node index.js <parse|images|review|build|auto|special> [out/services.json | spec.json]");
+        console.log("Usage: node index.js <parse|images|review|build|auto|art|special> [out/services.json | spec.json | search words]");
         process.exit(cmd ? 1 : 0);
     }
   } catch (e) {
-    die(e.message);
+    const proxied = process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY && /fetch failed/.test(e.message);
+    die(e.message + (proxied ? " — this machine uses a proxy: run the command again with NODE_USE_ENV_PROXY=1 in front." : ""));
   }
 }
 

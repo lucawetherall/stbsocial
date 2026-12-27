@@ -1,160 +1,26 @@
 {
-  "key": "epiphany-carols-2027",
   "occasion": "Epiphany Carols",
-  "standfirst": "A Sequence of Readings and Carols for the Epiphany",
-  "dateDisplay": "Sunday 3rd January",
-  "focal": "-342px -1093px",
-  "services": [
-    {
-      "time": "6.00pm",
-      "serviceType": "A Sequence of Readings and Carols for the Epiphany",
-      "music": [
-        {
-          "label": "Choir",
-          "pieces": [
-            {
-              "composer": "Plainsong",
-              "title": "Surge, illuminare Jerusalem"
-            },
-            {
-              "composer": "Marenzio",
-              "title": "Tribus miraculis"
-            },
-            {
-              "composer": "Cornelius, arr. Atkins",
-              "title": "Three Kings from Persian lands afar"
-            },
-            {
-              "composer": "Plainsong",
-              "title": "Hodie in Jordane"
-            },
-            {
-              "composer": "Rutter",
-              "title": "Carol of the Magi"
-            },
-            {
-              "composer": "Stopford",
-              "title": "Lully, Lulla, Lullay"
-            },
-            {
-              "composer": "Darke",
-              "title": "In the bleak midwinter"
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "captionIntro": "Join us at St Barnabas for Epiphany Carols. Beginning in darkness at the west door, the Epiphany candle is carried in procession to the Font, the Crib and the Altar, as readings, carols and plainsong recall the three manifestations of Christ: his Baptism in the Jordan, the coming of the Magi, and the wedding at Cana. All are welcome, and please stay afterwards for sparkling drinks and Epiphany cake.",
-  "image": {
-    "file": "cache/manual/epiphany-carols-2027.jpg",
-    "fullUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg/1920px-Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg",
-    "mime": "image/jpeg",
-    "attribution": "Gentile da Fabriano, Adoration of the Magi (detail), 1423, Uffizi, Florence. Public domain, via Wikimedia Commons."
-  },
-  "address": [
-    "Pitshanger Lane, Ealing",
-    "London W5 1QG"
-  ],
-  "when": [
-    "Sunday",
-    "3rd January",
-    "6.00pm"
-  ],
-  "star": {
-    "size": 74,
-    "fall": 92
-  },
-  "artSize": "2352px 2573px",
-  "veil": [
-    [
-      540,
-      0
-    ],
-    [
-      690,
-      0.34
-    ],
-    [
-      860,
-      0.52
-    ],
-    [
-      985,
-      0.97
-    ],
-    [
-      1070,
-      0.97
-    ],
-    [
-      1160,
-      0.86
+  "subtitle": "A Sequence of Readings and Carols for the Epiphany",
+  "date": "2027-01-03",
+  "time": "6.00pm",
+  "music": {
+    "Choir": [
+      "Plainsong: Surge, illuminare Jerusalem",
+      "Marenzio: Tribus miraculis",
+      "Cornelius, arr. Atkins: Three Kings from Persian lands afar",
+      "Plainsong: Hodie in Jordane",
+      "Rutter: Carol of the Magi",
+      "Stopford: Lully, Lulla, Lullay",
+      "Darke: In the bleak midwinter"
     ]
-  ],
-  "tone": "#7A5E4E",
-  "quiet": "#E9CA86",
-  "focus": {
-    "x": 530,
-    "y": 450,
-    "rx": 720,
-    "ry": 450,
-    "strength": 0.5
   },
-  "standfirstColour": "#E9CA86",
-  "lift": {
-    "x": 396,
-    "y": 596,
-    "rx": 128,
-    "ry": 150,
-    "amount": 1.28
-  },
-  "a3": {
-    "image": {
-      "file": "cache/manual/epiphany-carols-2027-print.jpg",
-      "fullUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg/3840px-Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg"
-    },
-    "focal": "-342px -1022px",
-    "shift": 100,
-    "veil": [
-      [
-        640,
-        0
-      ],
-      [
-        790,
-        0.34
-      ],
-      [
-        960,
-        0.52
-      ],
-      [
-        1056,
-        0.97
-      ],
-      [
-        1141,
-        0.97
-      ],
-      [
-        1230,
-        0.86
-      ]
-    ],
-    "focus": {
-      "x": 530,
-      "y": 521,
-      "rx": 720,
-      "ry": 520,
-      "strength": 0.5
-    },
-    "lift": {
-      "x": 396,
-      "y": 667,
-      "rx": 128,
-      "ry": 150,
-      "amount": 1.28
-    }
+  "caption": "Join us at St Barnabas for Epiphany Carols. Beginning in darkness at the west door, the Epiphany candle is carried in procession to the Font, the Crib and the Altar, as readings, carols and plainsong recall the three manifestations of Christ: his Baptism in the Jordan, the coming of the Magi, and the wedding at Cana. All are welcome, and please stay afterwards for sparkling drinks and Epiphany cake.",
+  "star": true,
+  "art": {
+    "file": "Gentile_da_Fabriano_-_Adorazione_dei_Magi_-_Google_Art_ProjectFXD.jpg",
+    "licence": "Public domain",
+    "credit": "Gentile da Fabriano, Adoration of the Magi (detail), 1423, Uffizi, Florence",
+    "crop": { "left": 0.1454, "top": 0.4248, "width": 0.4592 },
+    "brighten": { "at": [0.3138, 0.6564], "radius": [0.0544, 0.0583] }
   }
 }
