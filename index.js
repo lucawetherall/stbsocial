@@ -6,6 +6,8 @@
  *   node index.js images [out/services.json]    per target: manifest cache → ACT/Wikidata → Commons
  *   node index.js review                         interactive approval; downloads + writes manifest
  *   node index.js build                          compose + render every approved target → out/
+ *   node index.js art "words" | "File:…"         find or vet a painting for a special
+ *   node index.js special <spec.json>            special service: social post, caption and A3 posters
  *
  * `parse` and `build` are non-interactive and re-runnable; `review` is the only interactive
  * step. The tool produces files for manual posting — it never posts anywhere.
@@ -226,6 +228,85 @@ async function cmdBuild(servicesFile) {
   fs.writeFileSync(path.join(OUT, "build-report.json"), JSON.stringify({ posters: report, skipped, failed, noAlt }, null, 2));
 }
 
+/** One spec → social post, caption, and A3 PDFs (exact size, and with 3mm bleed for a print shop). */
+async function cmdSpecial(specFile) {
+  requireInput(specFile, "special spec (JSON)");
+  const sharp = require("sharp");
+  const { expandSpec, placeArt, printPpi } = require("./src/special.js");
+  const { compose } = require("./src/compose.js");
+  const { renderHtmlToPng, closeBrowser } = require("./src/render.js");
+  const { renderHtmlToPdf, a3Page } = require("./src/print.js");
+  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
+  const key = path.basename(specFile, ".json");
+  const target = expandSpec(spec, key);
+  const imagePath = spec.art.path
+    ? path.resolve(path.dirname(specFile), spec.art.path)
+    : await require("./src/commons.js").fetchPainting(spec.art.file);
+  requireInput(imagePath, "painting");
+  const image = await sharp(imagePath).metadata();
+  const check = (fit, height, what) => {
+    if (fit.textBottom > Math.ceil(height) || fit.widestRight > 1016) {
+      throw new Error(`The text runs past the margins of the ${what}: ${JSON.stringify(fit)}. Shorten the longest line.`);
+    }
+    if (fit.textTop < height * 0.4) console.warn(`  ! The text covers most of the ${what}. Consider listing less music.`);
+  };
+
+  fs.mkdirSync(OUT, { recursive: true });
+  try {
+    const art = placeArt(spec.art, image);
+    if (art.zoom > 1.01) console.warn(`  ! Crop enlarged ${Math.round((art.zoom - 1) * 100)}%: that part of the painting is too shallow for the page.`);
+    const r = await renderHtmlToPng(compose({ ...target, ...art, imagePath }), path.join(OUT, `${key}.png`));
+    check(r.fit, 1350, "social post");
+    console.log(`  ✓ ${key}.png  ${r.width}×${r.height}`);
+
+    let caption = buildCaption(target, target.attribution);
+    if (target.captionIntro) {
+      const [head, date, ...rest] = caption.split("\n");
+      caption = [head, date, "", target.captionIntro, ...rest].join("\n");
+    }
+    fs.writeFileSync(path.join(OUT, `${key}.caption.txt`), caption);
+    console.log(`  ✓ ${key}.caption.txt`);
+
+    const place = placeArt(spec.art, image, a3Page(3)); // same picture on both sheets
+    for (const [suffix, bleedMm] of [["a3", 0], ["a3-bleed", 3]]) {
+      const page = a3Page(bleedMm);
+      const fit = await renderHtmlToPdf(compose({ ...target, ...place, imagePath, page }),
+        path.join(OUT, `${key}-${suffix}.pdf`), { bleedMm, title: `${target.occasion}, ${target.dateDisplay}` });
+      check(fit, page.height, "A3 poster");
+      console.log(`  ✓ ${key}-${suffix}.pdf  ${297 + 2 * bleedMm}×${420 + 2 * bleedMm}mm`);
+    }
+    const ppi = printPpi(spec.art, image.width, place.artSize);
+    console.log(`  The painting prints at ${ppi} pixels per inch on A3${ppi < 110 ? " — soft: use a wider crop or a larger scan" : ""}.`);
+  } finally {
+    await closeBrowser();
+  }
+}
+
+/** Find a painting (search words), or vet and fetch one ("File:…" or a Commons URL) and grid it for cropping. */
+async function cmdArt(query) {
+  if (!query) die('Usage: node index.js art "search words" | "File:Name on Commons.jpg"');
+  const { commonsSearch, commonsFileInfo, isOutOfCopyright } = require("./src/act-client.js");
+  const { commonsName, fetchPainting, drawGrid, drawOptions } = require("./src/commons.js");
+  fs.mkdirSync(OUT, { recursive: true });
+  if (!/^(File:|https?:)/i.test(query)) {
+    const found = (await commonsSearch(query).catch((e) => {
+      throw new Error(/429/.test(e.message) ? "Wikimedia Commons is limiting requests from this address. Try again in a few minutes." : e.message);
+    })).slice(0, 12).map((c) => ({ ...c, file: commonsName(c.fullUrl) }));
+    if (!found.length) return console.log("No public-domain paintings found. Try fewer or different words.");
+    found.forEach((c, i) => console.log(`${String(i + 1).padStart(2)}  ${c.title} — ${c.artist || "artist not given"}, ${c.width}×${c.height}\n    File:${c.file}`));
+    await drawOptions(found, path.join(OUT, "art-options.jpg"));
+    return console.log("\nPictures: out/art-options.jpg. Then: node index.js art \"File:…\"");
+  }
+  const file = commonsName(query);
+  const info = await commonsFileInfo(`File:${file}`);
+  if (!info) die(`Could not read the licence of "${file}" on Wikimedia Commons. Check the name, or try again in a few minutes.`);
+  if (!isOutOfCopyright(info.licence)) die(`"${file}" is not public domain or CC0 (Commons says "${info.licence}"). Choose another.`);
+  await drawGrid(await fetchPainting(file), path.join(OUT, "art-grid.jpg"));
+  console.log(`Commons lists it as: ${info.title} — ${info.artist || "artist not given"}, ${info.width}×${info.height}, ${info.licence}`);
+  console.log("Read the crop off out/art-grid.jpg, and write the credit yourself (artist, title, date, gallery):\n");
+  console.log(`  "art": ${JSON.stringify({ file, scanWidth: info.width, licence: info.licence, credit: "", crop: { left: 0, top: 0, width: 1 } }, null, 2).replace(/\n/g, "\n  ")}`);
+}
+
 // ── auto (unattended: parse → images → build, no review) ────────
 function validateMusicList() {
   const listFile = path.join(ROOT, "samples", "music-list.html");
@@ -258,15 +339,21 @@ async function main() {
       case "images": return await cmdImages(arg ? path.resolve(arg) : servicesDefault);
       case "review": return await cmdReview();
       case "build":  return await cmdBuild(arg ? path.resolve(arg) : servicesDefault);
+      case "special":
+        if (!arg) die("Usage: node index.js special <specials/spec.json>");
+        return await cmdSpecial(path.resolve(arg));
+      case "art":
+        return await cmdArt(arg);
       case "auto":
         validateMusicList();
         return await runAuto({ parse: cmdParse, images: cmdImages, build: cmdBuild, servicesFile: servicesDefault });
       default:
-        console.log("Usage: node index.js <parse|images|review|build|auto> [out/services.json]");
+        console.log("Usage: node index.js <parse|images|review|build|auto|art|special> [out/services.json | spec.json | search words]");
         process.exit(cmd ? 1 : 0);
     }
   } catch (e) {
-    die(e.message);
+    const proxied = process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY && /fetch failed/.test(e.message);
+    die(e.message + (proxied ? " — this machine uses a proxy: run the command again with NODE_USE_ENV_PROXY=1 in front." : ""));
   }
 }
 

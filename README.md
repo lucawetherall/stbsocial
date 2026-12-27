@@ -27,6 +27,37 @@ node index.js build  [out/services.json]    # compose + render every approved po
   one with the ordinary liturgical day (e.g. *The First Sunday after Trinity*) — so you can
   choose which to post.
 
+### Special services
+
+For a service that is not on the music list, such as a carol service. In Claude Code, attach the service
+booklet and ask for a special post: the `special-poster` skill (`.claude/skills/`) does the rest. By hand:
+
+```
+node index.js art "Adoration of the Magi"       # search → out/art-options.jpg (public domain / CC0 only)
+node index.js art "File:Name on Commons.jpg"    # check the licence, download, draw out/art-grid.jpg
+node index.js special specials/<name>.json      # social post, caption, A3 PDF, A3 PDF with 3mm bleed
+```
+
+Copy `specials/epiphany-carols-2027.json` and change what differs:
+
+| Field | |
+|---|---|
+| `occasion` | The title. For two lines, a list: `["Nine Lessons", "and Carols"]`. |
+| `subtitle`, `note`, `caption` | Optional. `caption` opens the text to paste with the post. |
+| `date`, `time` | `YYYY-MM-DD` (the weekday is worked out from it), and the time as it should be printed. |
+| `music` | Headings, each with a list of `"Composer: Title"`. |
+| `art.file`, `licence`, `credit` | The name on Wikimedia Commons, its licence, and an exact credit. Or `art.path` for a local file. |
+| `art.scanWidth` | The original scan's width in pixels (`art` fills it in), used to report how sharp the A3 print will be. |
+| `art.crop` | `left`, `top` and `width` of the part to show, as fractions of the painting read off the grid. |
+| `art.focus` | Optional `[x, y]` to keep in full light. By default it is the middle of the picture area. |
+| `art.brighten` | Optional: softly brightens one figure, `{ "at": [x, y], "radius": [rx, ry] }`. |
+| `star` | `true` adds the Epiphany star. |
+| `address`, `look` | Optional. `address` replaces `addressLines` in `config.json`; `look` overrides colours (`tone`, `field`, `quiet`). |
+
+The layout fits itself: the title fills the measure, long lines shrink slightly and then wrap, and the shading
+follows the top of the text. The A3 sheet uses the same crop and shows a little more above and below. The build
+stops if text would pass the margins. In the PDFs the type is vector and the painting one 300 dpi RGB image.
+
 ## Setup
 
 ```
@@ -124,9 +155,11 @@ assets/            logo.png, logo-white.png, fonts/
 cache/             images/ (downloaded art, git-ignored), manifest.json (tracked), queries/
 samples/           music-list.html, reference-posters/
 src/               parse-musiclist · cw-calendar · act-client · compose · render · review
+                   special · commons · print · star (special services)
   lib/lectionary/  calendar.js (vendored from precentor)
   data/            lectionary-coe.json, feasts-cw.json
-templates/         poster.html
+templates/         poster.html (weekly), special.html (special services)
+specials/          one short spec per special service
 out/               finished {serviceKey}.png + .caption.txt (git-ignored)
 config.json · index.js
 ```

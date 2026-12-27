@@ -11,9 +11,11 @@
 
 const fs = require("fs");
 const path = require("path");
+const { starSvg } = require("./star.js");
 
 const ROOT = process.cwd();
 const TEMPLATE = path.join(ROOT, "templates", "poster.html");
+const SPECIAL_TEMPLATE = path.join(ROOT, "templates", "special.html");
 
 let _config = null;
 function config() {
@@ -92,6 +94,17 @@ function musicHtml(services, { labels } = {}) {
     .join("\n");
 }
 
+/** Headings and composer/title rows for the special-service template. */
+function piecesHtml(services) {
+  return services
+    .flatMap((svc) => svc.music)
+    .map((m) => `<div class="heading">${escapeHtml(m.label)}</div>\n` + m.pieces
+      .map((p) => `<div class="composer">${escapeHtml(p.composer)}</div>`
+        + `<div class="title">${escapeHtml(p.title)}</div>`)
+      .join("\n"))
+    .join("\n");
+}
+
 /**
  * compose(target) → HTML string.
  * target: {
@@ -100,7 +113,8 @@ function musicHtml(services, { labels } = {}) {
  */
 function compose(target) {
   const cfg = config();
-  const tpl = fs.readFileSync(TEMPLATE, "utf8");
+  const special = target.template === "special";
+  const tpl = fs.readFileSync(special ? SPECIAL_TEMPLATE : TEMPLATE, "utf8");
 
   const occasion = target.occasion || "";
   const isShort = occasion.replace(/\s+/g, "").length <= 16;
@@ -135,13 +149,62 @@ function compose(target) {
     OCCASION: escapeHtml(occasion),
     OCCASION_CLASS: isShort ? "caps" : "",
     DATELINE: escapeHtml(target.dateDisplay || ""),
-    MUSIC_HTML: musicHtml(target.services, { labels: target.musicLabels }),
+    MUSIC_HTML: special ? "" : musicHtml(target.services, { labels: target.musicLabels }),
+    NOTE_HTML: target.note ? `<div class="note">${escapeHtml(target.note)}</div>` : "",
     FOOTER_HTML: (cfg.staff && cfg.staff.length)
       ? `<div class="footer">${cfg.staff
           .map((s) => `<span class="fcredit"><span class="flabel">${escapeHtml(s.role)}</span>${escapeHtml(s.name)}</span>`)
           .join("")}</div>`
       : "",
   };
+
+  if (special) {
+    const lines = (a) => a.filter(Boolean).map((l) => `<span>${escapeHtml(l)}</span>`).join("");
+    const lockup = dataUri(path.join(ROOT, "assets", "logo-lockup-white.png"), "image/png");
+    // Page geometry: the social post by default; the A3 print poster overrides it.
+    const page = { height: 1350, edge: 40, textTop: 651, bleed: 0, className: "", ...target.page };
+    // Distances measured from the top of the trimmed page; the art layers start `bleed` px above it.
+    const at = (px) => `calc(${px}px + var(--b))`;
+    // --shift (set by the template's __fit) keeps the lower tone and veil in step with the top of the text.
+    const low = (px) => `calc(${px}px + var(--b) + var(--shift))`;
+    const stops = (list, y) => list.map(([px, a]) => `rgba(0,0,0,${a}) ${y(px)}`).join(", ");
+    Object.assign(repl, {
+      PAGE_H: page.height, BLEED: page.bleed, EDGE: page.edge, TEXT_TOP: page.textTop, PAGE_CLASS: page.className,
+      FOCAL: (target.focal || "center").replace(/-?[\d.]+(?=px)/g, "calc($&").replace(/px/g, "px + var(--b))"),
+      TONE_STOPS: [
+        stops([[0, 0.92]], () => "0"),
+        stops([[110, 0.86], [180, 0.48], [235, 0.14], [290, 0]], (px) => `calc(${px}px + var(--top))`),
+        stops([[490, 0], [540, 0.10], [605, 0.42], [670, 0.84], [725, 1]], low),
+      ].join(", "),
+      LOGO_HTML: `<img class="lockup" src="${lockup}" alt="${escapeHtml(cfg.church)}">`,
+      // The lockup carries no address, so the special poster sets it in full, one part per line.
+      ADDRESS_HTML: lines(target.address || cfg.addressLines || [cfg.locationStrap || ""]),
+      OCCASION_LINES: lines(target.occasionLines || [occasion]),
+      WHEN_HTML: lines(target.when || [target.dateDisplay, target.services[0].time]),
+      STANDFIRST: escapeHtml(target.standfirst || ""),
+      PIECES_HTML: piecesHtml(target.services),
+      STAR_HTML: target.star ? starSvg(target.star) : "",
+      STAR_SIZE: (target.star && target.star.size) || 70,
+      FIELD: target.field || "#24150F", // flat veil behind the small type
+      TONE: target.tone || "#7A5E4E",   // multiply tone: the lightest anything behind text can be
+      QUIET: target.quiet || "#E9CA86", // gold, from the halos
+      STANDFIRST_COLOUR: target.standfirstColour || target.quiet || "#E9CA86",
+      // focus {x, y, rx, ry, strength}: ellipse (px) left in full light while the rest is toned down.
+      // lift {x, y, rx, ry, amount}: ellipse (px) brightened by `amount` (1 = unchanged), fading to nothing at its edge.
+      LIFT_HTML: target.lift ? '<div class="lift"></div>' : "",
+      LIFT_AMOUNT: target.lift ? target.lift.amount : 1,
+      LIFT_MASK: target.lift
+        ? `radial-gradient(${target.lift.rx}px ${target.lift.ry}px at ${at(target.lift.x)} ${at(target.lift.y)}, #000 45%, rgba(0,0,0,0.5) 72%, transparent 100%)`
+        : "none",
+      LIGHT_HTML: target.focus ? '<div class="light"></div>' : "",
+      FOCUS_MASK: target.focus
+        ? `radial-gradient(${target.focus.rx}px ${target.focus.ry}px at ${at(target.focus.x)} ${at(target.focus.y)}, transparent 45%, rgba(0,0,0,${target.focus.strength}) 100%)`
+        : "none",
+      // Strongest where the music list starts, so that no detail of the painting shows through it.
+      VEIL_STOPS: stops([[540, 0], [690, 0.34], [860, 0.52], [985, 0.97], [1070, 0.97], [1160, 0.86]], low),
+      ART_SIZE: target.artSize || "cover",
+    });
+  }
 
   return tpl.replace(/{{(\w+)}}/g, (_, k) => (k in repl ? repl[k] : ""));
 }
